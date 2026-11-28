@@ -16,7 +16,7 @@ DebitMyData node, the public stats page and its notifications, Prometheus and Gr
   **Origin Server**, **Create Certificate** (RSA, 15 years). The names Cloudflare suggests,
   `example.com` and `*.example.com`, cover both. In **SSL/TLS**, **Overview**, set the encryption
   mode to **Full (strict)**.
-- **DebitMyData Core** 1.3.5 or later, for Linux x86_64 (step 2).
+- **DebitMyData Core** 1.4.0 or later, for Linux x86_64 (step 2).
 
 ## Install
 
@@ -31,16 +31,20 @@ DebitMyData node, the public stats page and its notifications, Prometheus and Gr
 2. **DebitMyData Core.** Download the Linux release from
    [GitHub](https://github.com/DebitMyData-PoW/DebitMyData-PoW-Core/releases) and check it: the
    SHA-256 that `sha256sum` prints must be the one published for that release. For a newer
-   version, change `1.3.5` everywhere below:
+   version, change `1.4.0` everywhere below:
 
    ```
    cd /tmp
-   curl -LO https://github.com/DebitMyData-PoW/DebitMyData-PoW-Core/releases/download/v1.3.5/debitmydata-1.3.5-x86_64-linux-gnu.tar.gz
-   sha256sum debitmydata-1.3.5-x86_64-linux-gnu.tar.gz
-   tar -xzf debitmydata-1.3.5-x86_64-linux-gnu.tar.gz
-   install -m 755 debitmydata-1.3.5-x86_64-linux-gnu/debitmydatad debitmydata-1.3.5-x86_64-linux-gnu/debitmydata-cli /usr/local/bin/
-   rm -rf debitmydata-1.3.5-x86_64-linux-gnu*
+   curl -LO https://github.com/DebitMyData-PoW/DebitMyData-PoW-Core/releases/download/v1.4.0/debitmydata-1.4.0-x86_64-linux-gnu.tar.gz
+   sha256sum debitmydata-1.4.0-x86_64-linux-gnu.tar.gz
+   tar -xzf debitmydata-1.4.0-x86_64-linux-gnu.tar.gz
+   install -m 755 debitmydata-1.4.0/bin/debitmydatad debitmydata-1.4.0/bin/debitmydata-cli /usr/local/bin/
+   rm -rf debitmydata-1.4.0*
    ```
+
+   From 1.4.0, the archive holds the programs in a `bin` folder, as Bitcoin Core's do (1.3.x:
+   `debitmydata-1.3.5-x86_64-linux-gnu/debitmydatad`). To upgrade the node of a running monitor,
+   do the same, then `systemctl restart debitmydata`.
 
    Binaries built from [the source](https://github.com/DebitMyData-PoW/DebitMyData-PoW-Core) work
    too: copy `debitmydatad` and `debitmydata-cli` to `/usr/local/bin/`.

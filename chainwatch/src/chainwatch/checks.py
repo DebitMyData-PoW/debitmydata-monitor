@@ -1,7 +1,9 @@
 """The checks, run every minute. Each returns what it finds (alerts.Finding); the key's first part
 is the check's name.
 
-  node        this server's DebitMyData node: on the main chain, synced, with peers
+  node        this server's DebitMyData node: on the main chain, synced, with peers, and its own
+              warnings: critical when it refused a chain that would replace more blocks than
+              -maxreorgdepth allows (DebitMyData Core 1.4.0), which may be a 51% attack
   stall       no new block for 30 minutes (warning) or an hour (critical)
   views       the other views of the chain have the same block as this node, 2 blocks below the
               lower of the two tips: the public explorer, the mempool explorer, and the pool's
@@ -9,7 +11,7 @@ is the check's name.
               chain (a fork), reported after 2 checks in a row since two new blocks racing at
               the tip settle within a minute or two
   forks       the node's own branches (getchaintips) from the last 60 blocks: a reorganization
-              of 2 blocks or more (critical from 6, the confirmations DMD payments need), a
+              of 2 blocks or more (critical from 11, the confirmations DMD payments need), a
               competing branch, invalid blocks; each one is sent once
   hashrate    the last hour's hashrate 3 times the last day's, or a third of it
   difficulty  the last hour's average difficulty 50% higher or lower than a day before
@@ -55,7 +57,11 @@ HEIGHT_TOLERANCE = 3
 UNREACHABLE_ALERT_AFTER = 15  # checks (minutes) a view may be unreachable before an alert
 BRANCH_ALERT_BLOCKS = 2
 RECENT_BRANCH_BLOCKS = 60
-DMD_CONFIRMATIONS = 6
+DMD_CONFIRMATIONS = 11  # the gateway's: one more than the 10 blocks a 1.4.0 node can reorganize
+# DebitMyData Core 1.4.0's warning when it refuses a chain that would replace more than
+# -maxreorgdepth blocks: "A chain with more work that would replace more than N blocks (from
+# height H) was refused. ..."
+REORG_REFUSED = "was refused"
 MINER_WINDOW = 144  # 6 hours of blocks
 EVENT_COOLDOWN = timedelta(hours=6)
 PRICE_STALE = timedelta(minutes=30)
@@ -132,6 +138,35 @@ def check_node(ctx: Context) -> list[Finding]:
                 "The monitor's DebitMyData node is still syncing",
                 f"Block {info.get('blocks')} of {info.get('headers')}. The checks that compare "
                 "blocks wait until it is done.",
+            )
+        )
+    warnings = info.get("warnings") or []
+    if isinstance(warnings, str):  # a node run with -deprecatedrpc=warnings: one string
+        warnings = [warnings]
+    refused = [str(w) for w in warnings if REORG_REFUSED in str(w)]
+    others = [str(w) for w in warnings if w and REORG_REFUSED not in str(w)]
+    if refused:
+        findings.append(
+            Finding(
+                "node.reorg_refused",
+                CRITICAL,
+                "The monitor's DebitMyData node refused a deep reorganization: possibly a 51% "
+                "attack",
+                f"The node says: {refused[0]} Someone showed it a chain with more work that would "
+                "replace more blocks than -maxreorgdepth allows, so it stayed on its own chain. "
+                "Find out which chain the network follows: the explorers and the pool's node "
+                "(the views check compares them every minute). Warn the exchanges and pools to "
+                "hold DMD withdrawals until it is clear, and do not restart nodes with "
+                "-maxreorgdepth=0 before you know which chain is the honest one.",
+            )
+        )
+    if others:
+        findings.append(
+            Finding(
+                "node.warning",
+                WARNING,
+                "The monitor's DebitMyData node shows a warning",
+                " ".join(others)[:500],
             )
         )
     peers = int(ctx.rpc.call("getconnectioncount"))

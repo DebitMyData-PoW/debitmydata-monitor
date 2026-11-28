@@ -89,6 +89,29 @@ def test_node_and_stall(
     assert "node.down" in found and "stall.blocks" not in found
 
 
+def test_node_warnings(
+    conn: psycopg.Connection[Any], node: FakeNode, settings: Settings, views: Views
+) -> None:
+    node.add(10)
+    at = node.blocks[-1]["time"] + 60
+    refused = (
+        "A chain with more work that would replace more than 10 blocks (from height 190) was "
+        "refused. This may be an attack."
+    )
+    node.warnings = ["Unknown new rules activated (versionbit 29)", refused]
+    found = run(conn, node, settings, views, at, {"node"})
+    assert {k: f.severity for k, f in found.items()} == {
+        "node.reorg_refused": CRITICAL,
+        "node.warning": WARNING,
+    }
+    assert refused in found["node.reorg_refused"].detail
+    assert found["node.warning"].detail == "Unknown new rules activated (versionbit 29)"
+    node.warnings = refused  # -deprecatedrpc=warnings: one string
+    assert list(run(conn, node, settings, views, at, {"node"})) == ["node.reorg_refused"]
+    node.warnings = ""
+    assert run(conn, node, settings, views, at, {"node"}) == {}
+
+
 def test_views_agree_then_differ(
     conn: psycopg.Connection[Any], node: FakeNode, settings: Settings, views: Views
 ) -> None:
@@ -161,7 +184,7 @@ def test_forks(
     node.tips_extra = [
         _tip(199, 1, "valid-fork"),
         _tip(197, 3, "valid-fork"),
-        _tip(190, 7, "valid-fork"),
+        _tip(190, 12, "valid-fork"),  # more than the 11 confirmations of DMD payments
         _tip(203, 3, "headers-only"),
         _tip(201, 4, "valid-headers"),
         _tip(199, 1, "invalid"),
@@ -170,7 +193,7 @@ def test_forks(
     found = run(conn, node, settings, views, node.blocks[-1]["time"], {"forks"})
     assert {k: f.severity for k, f in found.items()} == {
         "forks.reorg.194": WARNING,
-        "forks.reorg.183.deep": CRITICAL,
+        "forks.reorg.178.deep": CRITICAL,
         "forks.competing.197": WARNING,
         "forks.invalid.198": WARNING,
     }

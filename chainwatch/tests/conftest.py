@@ -58,6 +58,7 @@ class FakeNode:
         self.peers = 8
         self.chain = "main"
         self.ibd = False
+        self.warnings: Any = []
         self.down = False
 
     def _hash(self, height: int, salt: str) -> str:
@@ -174,6 +175,7 @@ class FakeNode:
                 "bestblockhash": tip["hash"],
                 "difficulty": tip["difficulty"],
                 "initialblockdownload": self.ibd,
+                "warnings": self.warnings,
             }
         if method == "getconnectioncount":
             return self.peers

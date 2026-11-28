@@ -42,7 +42,9 @@ pool's and the payment gateway's, and its IP address stays hidden behind Tor.
 | No new block for 30 minutes (warning), an hour (critical) | warning / critical | team |
 | The monitor's node and another view of the chain (the public explorer, the mempool explorer, the pool's node) have **different blocks** at the same height, 2 checks in a row: a fork | critical | team |
 | A view is more than 3 blocks behind or ahead | warning | team |
-| The chain was **reorganized**: 2 blocks or more replaced (critical from 6, the confirmations DMD payments need) | warning / critical, sent once | team (and the community, if chosen) |
+| The chain was **reorganized**: 2 blocks or more replaced (critical from 11, the confirmations DMD payments need) | warning / critical, sent once |
+| The node **refused a deep reorganization** (DebitMyData Core 1.4.0 replaces at most 10 blocks): a possible 51% attack | critical, while it lasts |
+| The node shows any other **warning** | warning, while it lasts | team (and the community, if chosen) |
 | A competing branch, invalid blocks | warning, sent once | team |
 | A miner outside the pool found a quarter of the last 144 blocks | warning | team (and the community, if chosen) |
 | One address got half of the pool's payouts in the last 144 blocks | warning | team |
